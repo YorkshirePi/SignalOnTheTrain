@@ -114,6 +114,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .pos-line { font-size: 1.05rem; line-height: 1.5; }
 .pos-sub { color: var(--text-dim); font-size: 0.88rem; margin-top: 0.35rem; }
 .pos-idle { color: var(--text-dim); font-size: 0.95rem; line-height: 1.5; }
+.sub-note { font-size: 0.8rem; margin: 0.35rem 0 0; }
 
 .tick-eta { color: var(--text); font-variant-numeric: tabular-nums; }
 

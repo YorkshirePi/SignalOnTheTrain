@@ -7,8 +7,9 @@ the train is on without any input. A press then just re-calibrates the running
 delay.
 
 Times are local "HH:MM" strings, keyed by canonical station index (see route.py).
-Both directions are seeded from the user's timetable; add or edit services and
-they'll be used the same way.
+Both directions are seeded from the user's weekday timetable; add or edit
+services and they'll be used the same way. (Weekday services only - there is no
+day-of-week handling, so times are assumed to apply on the day the app runs.)
 """
 from __future__ import annotations
 
