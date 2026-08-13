@@ -23,11 +23,16 @@ if not exist ".buildvenv" (
 
 call .buildvenv\Scripts\activate.bat
 
-echo Installing build dependencies...
-python -m pip install --quiet --upgrade pip
-python -m pip install --quiet -r requirements.txt -r build-requirements.txt
+echo Installing build dependencies (this needs internet - use normal Wi-Fi,
+echo not the phone hotspot, for a faster and more reliable download)...
+rem --timeout / --retries make the download wait patiently on a slow or flaky
+rem connection instead of giving up (avoids "Read timed out" from pypi.org).
+python -m pip install --quiet --upgrade --timeout 120 --retries 10 pip
+python -m pip install --quiet --timeout 120 --retries 10 -r requirements.txt -r build-requirements.txt
 if errorlevel 1 (
-    echo Failed to install dependencies. See the error above.
+    echo.
+    echo Failed to install dependencies. This is almost always a slow or dropped
+    echo internet connection. Connect to normal Wi-Fi and just run this file again.
     pause
     exit /b 1
 )

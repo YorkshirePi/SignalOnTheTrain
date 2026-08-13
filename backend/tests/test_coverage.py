@@ -50,6 +50,19 @@ def test_aggregate_leg_averages_runs_and_takes_median_duration():
     assert agg["profile"][0] == 50.0  # mean of 100,0,50
 
 
+def test_recency_weighting_favours_newer_runs():
+    # Oldest run says green, newest says red. Equal weighting sits in the
+    # middle; recency weighting pulls the aggregate towards the newer (red) run.
+    runs = [
+        {"duration": 300.0, "profile": [100.0] * 4},  # oldest
+        {"duration": 300.0, "profile": [0.0] * 4},  # newest
+    ]
+    equal = coverage.aggregate_leg(runs, bins=4, recency=1.0)["profile"][0]
+    recent = coverage.aggregate_leg(runs, bins=4, recency=0.5)["profile"][0]
+    assert equal == 50.0
+    assert recent < equal  # closer to the newest run's 0
+
+
 def test_predict_timeline_marks_missing_legs_and_builds_bands():
     # Doncaster has several legs ahead of it, so we can cover the first and
     # leave the rest missing.

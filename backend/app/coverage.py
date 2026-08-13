@@ -77,20 +77,41 @@ def _fill_gaps(values: list[float | None]) -> list[float]:
     return [round(v, 1) for v in out]
 
 
-def aggregate_leg(runs: list[dict], bins: int = DEFAULT_BINS) -> Optional[dict]:
-    """Mean profile and typical duration across every recorded run of a leg."""
+def aggregate_leg(
+    runs: list[dict], bins: int = DEFAULT_BINS, recency: float = 1.0
+) -> Optional[dict]:
+    """Combine every recorded run of a leg into one profile and typical duration.
+
+    The app keeps learning: each journey adds another run, and the map is the
+    weighted average of them all. `recency` (0<r<=1) sets how much newer runs
+    count for - 1.0 weights every run equally, while a smaller value lets the
+    map track changes in coverage over time by fading older runs. Runs are
+    assumed to be stored oldest-first, so the last run always carries weight 1.
+    """
     if not runs:
         return None
+    recency = min(1.0, max(0.01, recency))
+    n = len(runs)
+    # Newest run (last) has weight 1; each older run is scaled by `recency`.
+    weights = [recency ** (n - 1 - i) for i in range(n)]
+
     profile: list[float] = []
     for i in range(bins):
-        vals = [r["profile"][i] for r in runs if i < len(r["profile"])]
-        profile.append(round(statistics.fmean(vals), 1) if vals else 0.0)
-    durations = [r["duration"] for r in runs if r.get("duration")]
-    typical = statistics.median(durations) if durations else DEFAULT_LEG_SECONDS
+        num = 0.0
+        den = 0.0
+        for r, w in zip(runs, weights):
+            if i < len(r["profile"]):
+                num += r["profile"][i] * w
+                den += w
+        profile.append(round(num / den, 1) if den else 0.0)
+
+    dur_num = sum(r["duration"] * w for r, w in zip(runs, weights) if r.get("duration"))
+    dur_den = sum(w for r, w in zip(runs, weights) if r.get("duration"))
+    typical = (dur_num / dur_den) if dur_den else DEFAULT_LEG_SECONDS
     return {
         "profile": profile,
         "typical_duration": round(typical, 1),
-        "run_count": len(runs),
+        "run_count": n,
     }
 
 
@@ -114,6 +135,7 @@ def predict_timeline(
     bins: int = DEFAULT_BINS,
     step_s: float = 5.0,
     default_leg_seconds: float = DEFAULT_LEG_SECONDS,
+    recency: float = 1.0,
 ) -> dict:
     """Project coverage forward from `from_index` to the end of the line.
 
@@ -130,7 +152,9 @@ def predict_timeline(
 
     t = 0.0
     for a, b in upcoming:
-        agg = aggregate_leg(legs_map.get(route.leg_key(a, b), {}).get("runs", []), bins)
+        agg = aggregate_leg(
+            legs_map.get(route.leg_key(a, b), {}).get("runs", []), bins, recency
+        )
         leg_info = {
             "from": route.STATIONS[a],
             "to": route.STATIONS[b],

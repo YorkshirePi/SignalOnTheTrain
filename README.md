@@ -29,8 +29,16 @@ sends no payload, so it costs almost no mobile data.
 4. **After one run each way, the map is built.** On later journeys, the moment
    you tap a station the timeline projects the rest of the trip: coloured bands
    for the coverage ahead, a moving "now" marker, and a countdown to the next
-   change ("GREEN now, changes to RED in 2m, lasting 4m"). Every journey also
-   averages fresh data back into the map, so predictions improve over time.
+   change ("GREEN now, changes to RED in 2m, lasting 4m").
+
+**It never stops learning.** Every time the app is running and you tap the
+stations along a journey, each completed leg is recorded as another run and
+folded into the map — the first test run each way just gets you started. Newer
+runs count for more than older ones (a configurable "recency" weighting), so the
+map tracks how coverage actually changes over time (new masts, network changes)
+rather than being frozen at the first measurement. The coverage-map section
+shows how many runs it has learned from. Only the most recent runs per leg are
+kept, so the saved map keeps improving without the file growing forever.
 
 Green / amber / red thresholds, the probe targets, and the sampling interval are
 all adjustable via the `/api/settings` endpoint.
@@ -87,8 +95,10 @@ pytest
   "unknown" (shown hatched — take a test run to fill that leg in).
 - **A leg's profile** is the score sampled at 24 evenly spaced points along the
   leg, normalised to 0..1 progress so runs of slightly different duration line
-  up. The map averages every recorded run; the timeline projects those profiles
-  forward using each leg's median recorded duration.
+  up. The map is a recency-weighted average of every recorded run of that leg;
+  the timeline projects those profiles forward using each leg's typical recorded
+  duration. Recency weighting and the number of runs kept per leg are tunable
+  via `/api/settings` (`learning.recency`, `learning.max_runs_per_leg`).
 
 ## Data handling
 

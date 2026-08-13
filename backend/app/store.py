@@ -50,6 +50,10 @@ DEFAULT_SETTINGS = {
     "bins": DEFAULT_BINS,
     "status_window_s": 15.0,
     "default_leg_seconds": DEFAULT_LEG_SECONDS,
+    # The app keeps learning on every journey. `recency` (0<r<=1) sets how much
+    # newer runs count for vs older ones (1.0 = all runs equal); `max_runs_per_leg`
+    # bounds how many runs are kept per leg so the map file can't grow forever.
+    "learning": {"recency": 0.85, "max_runs_per_leg": 40},
 }
 
 
@@ -99,11 +103,18 @@ def update_settings(patch: dict) -> dict:
 
 
 def add_run(from_index: int, to_index: int, run: dict) -> int:
-    """Append a recorded run to a leg; returns the leg's new run count."""
+    """Append a recorded run to a leg; returns the leg's new run count.
+
+    Runs are kept oldest-first and trimmed to `max_runs_per_leg` so the map
+    keeps learning indefinitely without the stored file growing without bound.
+    """
     data = load_map()
     key = route.leg_key(from_index, to_index)
     leg = data["legs"].setdefault(key, {"runs": []})
     leg["runs"].append(run)
+    max_runs = int(data["settings"].get("learning", {}).get("max_runs_per_leg", 40))
+    if max_runs > 0 and len(leg["runs"]) > max_runs:
+        leg["runs"] = leg["runs"][-max_runs:]
     save_map(data)
     return len(leg["runs"])
 

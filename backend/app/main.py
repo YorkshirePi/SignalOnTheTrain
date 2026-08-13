@@ -167,6 +167,7 @@ def predict(station_index: int, direction: str):
         _thresholds(),
         bins=int(settings["bins"]),
         default_leg_seconds=float(settings["default_leg_seconds"]),
+        recency=float(settings["learning"]["recency"]),
     )
 
 
@@ -176,13 +177,16 @@ def get_map():
     """Summary of the learned coverage map for every recorded leg."""
     data = store.load_map()
     bins = int(data["settings"]["bins"])
+    recency = float(data["settings"]["learning"]["recency"])
     th = _thresholds()
     legs = []
+    total_runs = 0
     for key, leg in data["legs"].items():
         a, b = route.parse_leg_key(key)
-        agg = coverage.aggregate_leg(leg.get("runs", []), bins)
+        agg = coverage.aggregate_leg(leg.get("runs", []), bins, recency)
         if agg is None:
             continue
+        total_runs += agg["run_count"]
         rag = [classify(s, th) for s in agg["profile"]]
         legs.append(
             {
@@ -196,7 +200,12 @@ def get_map():
             }
         )
     legs.sort(key=lambda x: x["key"])
-    return {"legs": legs, "station_count": len(route.STATIONS)}
+    return {
+        "legs": legs,
+        "station_count": len(route.STATIONS),
+        "total_runs": total_runs,
+        "learned_legs": len(legs),
+    }
 
 
 @app.post("/api/map/reset")

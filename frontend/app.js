@@ -280,6 +280,14 @@ async function refreshMap() {
   const wrap = document.getElementById("map-list");
   const data = await api("/api/map");
   wrap.innerHTML = "";
+
+  const learn = document.getElementById("learn-status");
+  if (learn) {
+    learn.textContent = data.total_runs
+      ? `Learning: ${data.total_runs} run(s) across ${data.learned_legs} leg(s). It keeps improving every journey — recent trips count for the most.`
+      : "Nothing learned yet. It starts learning the moment you tap two stations in a row.";
+  }
+
   if (!data.legs.length) {
     wrap.innerHTML = `<div class="empty">No legs recorded yet. Tap stations along a journey to build the map.</div>`;
     return;
