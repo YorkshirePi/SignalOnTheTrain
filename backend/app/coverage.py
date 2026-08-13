@@ -193,6 +193,83 @@ def predict_timeline(
     }
 
 
+def advance_position(
+    ordered_legs: list[tuple[int, int]],
+    durations: dict[tuple[int, int], float],
+    elapsed: float,
+    default_leg_seconds: float = DEFAULT_LEG_SECONDS,
+) -> tuple[int, float, bool]:
+    """Walk `elapsed` seconds along the legs; return (leg_index, frac, finished).
+
+    Used to place the train when position comes from a stopwatch since the last
+    tap (no timetable) rather than from the clock.
+    """
+    t = 0.0
+    for idx, leg in enumerate(ordered_legs):
+        d = durations.get(leg) or default_leg_seconds
+        if elapsed < t + d:
+            return idx, ((elapsed - t) / d if d > 0 else 0.0), False
+        t += d
+    last = max(0, len(ordered_legs) - 1)
+    return last, 1.0, True
+
+
+def build_timeline_from_position(
+    legs_map: dict[str, dict],
+    ordered_legs: list[tuple[int, int]],
+    durations: dict[tuple[int, int], float],
+    start_frac: float,
+    th: Thresholds,
+    bins: int = DEFAULT_BINS,
+    step_s: float = 5.0,
+    recency: float = 1.0,
+    default_leg_seconds: float = DEFAULT_LEG_SECONDS,
+) -> dict:
+    """Project coverage forward from a point partway into `ordered_legs[0]`.
+
+    `ordered_legs` is the current leg followed by every leg to the end of the
+    line; `start_frac` is how far into that first leg the train already is. Leg
+    durations come from `durations` (the timetable, or learned typical times),
+    falling back to `default_leg_seconds`. Times in the result are seconds from
+    now (0 = the train's current position).
+    """
+    series: list[dict] = []
+    stations: list[dict] = []
+    legs_missing: list[dict] = []
+    legs_covered: list[dict] = []
+
+    t = 0.0
+    for idx, (a, b) in enumerate(ordered_legs):
+        f0 = min(max(start_frac if idx == 0 else 0.0, 0.0), 0.999)
+        base = durations.get((a, b)) or default_leg_seconds
+        duration = base * (1.0 - f0)
+        key = route.leg_key(a, b)
+        agg = aggregate_leg(legs_map.get(key, {}).get("runs", []), bins, recency)
+        info = {"from": route.STATIONS[a], "to": route.STATIONS[b], "key": key}
+        n_steps = max(1, int(duration / step_s))
+        if agg is None:
+            legs_missing.append(info)
+            for k in range(n_steps):
+                series.append({"t": round(t + k * step_s, 1), "score": None, "rag": "unknown"})
+        else:
+            legs_covered.append({**info, "run_count": agg["run_count"]})
+            for k in range(n_steps):
+                frac = f0 + (k / n_steps) * (1.0 - f0)
+                score = round(_profile_at(agg["profile"], frac), 1)
+                series.append({"t": round(t + k * step_s, 1), "score": score, "rag": classify(score, th)})
+        t += duration
+        stations.append({"index": b, "name": route.STATIONS[b], "at_seconds": round(t, 1)})
+
+    return {
+        "total_seconds": round(t, 1),
+        "stations": stations,
+        "series": series,
+        "bands": _to_bands(series, total=t),
+        "legs_covered": legs_covered,
+        "legs_missing": legs_missing,
+    }
+
+
 def _to_bands(series: list[dict], total: float) -> list[dict]:
     """Compress a per-step RAG series into contiguous bands."""
     if not series:

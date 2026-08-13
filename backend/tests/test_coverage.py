@@ -92,6 +92,41 @@ def test_predict_timeline_marks_missing_legs_and_builds_bands():
     assert result["stations"][-1]["name"] == "London King's Cross"
 
 
+def test_advance_position_walks_legs():
+    doncaster = route.STATIONS.index("Doncaster")
+    ordered = route.remaining_legs(doncaster, route.TO_LONDON)
+    durations = {leg: 300.0 for leg in ordered}
+    # 350s in: past the first 300s leg, 50s into the second (frac ~0.17).
+    idx, frac, done = coverage.advance_position(ordered, durations, 350.0)
+    assert idx == 1
+    assert abs(frac - 50.0 / 300.0) < 0.01
+    assert not done
+    # Beyond the end.
+    total = 300.0 * len(ordered)
+    _, _, done = coverage.advance_position(ordered, durations, total + 10)
+    assert done
+
+
+def test_build_timeline_from_position_uses_schedule_and_partial_first_leg():
+    doncaster = route.STATIONS.index("Doncaster")
+    ordered = route.remaining_legs(doncaster, route.TO_LONDON)
+    first = ordered[0]
+    # First leg green->red over 240s; start 50% through it.
+    legs_map = {route.leg_key(*first): {"runs": [{"duration": 240.0, "profile": [100.0] * 6 + [0.0] * 6}]}}
+    durations = {first: 240.0}
+    tl = coverage.build_timeline_from_position(
+        legs_map, ordered, durations, start_frac=0.5, th=TH, bins=12, step_s=10.0
+    )
+    # Only the remaining half of the first leg is projected (120s). The green
+    # first half is behind us, so it should reach red and never show green.
+    assert tl["stations"][0]["at_seconds"] == 120.0
+    rags = {b["rag"] for b in tl["bands"]}
+    assert "red" in rags
+    assert "green" not in rags
+    # Downstream legs have no data.
+    assert tl["legs_missing"]
+
+
 def test_bands_are_contiguous_and_cover_total():
     grantham = route.STATIONS.index("Grantham")
     result = coverage.predict_timeline({}, grantham, route.TO_LONDON, TH, step_s=10.0)

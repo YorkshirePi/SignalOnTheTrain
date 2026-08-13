@@ -23,22 +23,31 @@ sends no payload, so it costs almost no mobile data.
 1. **Tether the PC to your phone by wire** and enable USB tethering / personal
    hotspot, so the PC's internet goes through the phone's mobile connection.
 2. **Choose your direction of travel** (Towards London / Towards Beverley).
-3. **Tap each station as the train arrives.** The stretch between two taps is a
-   "leg". Its measured quality is normalised to travel progress and saved as a
-   *run* of that leg. Tap again at the next station and the next leg is recorded.
-4. **After one run each way, the map is built.** On later journeys, the moment
-   you tap a station the timeline projects the rest of the trip: coloured bands
-   for the coverage ahead, a moving "now" marker, and a countdown to the next
-   change ("GREEN now, changes to RED in 2m, lasting 4m").
+3. **That's it — no tapping needed.** The app knows the published timetable, so
+   it works out which train you're on and where it is from the clock alone, and
+   shows the coverage ahead: coloured red/amber/green bands, station arrival
+   times, a moving "now" marker, and a countdown to the next change ("GREEN now,
+   changes to RED in 2 min, lasting 4 min"). While you travel it measures the
+   mobile link and, once the schedule says the train has reached the next
+   station, records that leg into the coverage map — automatically.
 
-**It never stops learning.** Every time the app is running and you tap the
-stations along a journey, each completed leg is recorded as another run and
-folded into the map — the first test run each way just gets you started. Newer
-runs count for more than older ones (a configurable "recency" weighting), so the
-map tracks how coverage actually changes over time (new masts, network changes)
-rather than being frozen at the first measurement. The coverage-map section
-shows how many runs it has learned from. Only the most recent runs per leg are
-kept, so the saved map keeps improving without the file growing forever.
+### If a button press is missed, it doesn't matter
+
+Because position comes from the timetable, you never *have* to press anything.
+The station buttons are only there for **calibration**: if the train is running
+late or early, tap the station as you arrive and the app measures the delay and
+shifts the whole timeline to match. Miss a tap and it just assumes the schedule
+until you correct it. The two first/last services each way are seeded in
+`backend/app/timetable.py`; add more services or edit times there.
+
+**It never stops learning.** Every journey the app is running adds fresh runs to
+the map — both automatically from the timetable and from any station taps you
+make. Newer runs count for more than older ones (a configurable "recency"
+weighting), so the map tracks how coverage actually changes over time (new
+masts, network changes) rather than being frozen at the first measurement. The
+coverage-map section shows how many runs it has learned from. Only the most
+recent runs per leg are kept, so the saved map keeps improving without the file
+growing forever.
 
 Green / amber / red thresholds, the probe targets, and the sampling interval are
 all adjustable via the `/api/settings` endpoint.

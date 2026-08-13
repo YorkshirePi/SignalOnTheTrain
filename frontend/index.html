@@ -4,46 +4,42 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>SignalOnTheTrain &mdash; Mobile coverage timeline</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header class="app-header">
+    <img class="app-logo" src="favicon.svg" alt="" width="28" height="28" />
     <h1>SignalOnTheTrain</h1>
     <span class="subtitle">Mobile coverage map &amp; timeline for your commute</span>
     <span id="live-pill" class="pill pill-unknown">Link: &hellip;</span>
   </header>
 
   <main id="app">
-    <!-- Direction + current station -->
+    <!-- Direction + service -->
     <section class="panel">
-      <h2>1. Where are you?</h2>
+      <h2>1. Your journey</h2>
       <p class="hint">
-        Tether this PC to your phone's hotspot by wire. While the train runs, the
-        app measures the mobile link every couple of seconds. Choose your
-        direction of travel, then <strong>tap the station as the train arrives at
-        it</strong>. Each completed leg between two taps is added to the coverage
-        map, and future journeys are predicted from it.
+        Tether this PC to your phone's hotspot by wire and choose your direction.
+        The app knows the timetable, so it works out where the train is from the
+        clock &mdash; <strong>no need to tap anything</strong>. It measures the
+        mobile link as you go and learns the coverage automatically.
       </p>
 
       <label>Direction of travel</label>
       <div id="direction-toggle" class="toggle-row"></div>
 
-      <label>Tap the station you're arriving at</label>
-      <div id="station-buttons" class="station-grid"></div>
-
-      <p id="mark-status" class="status"></p>
+      <label for="service-select">Which train?</label>
+      <select id="service-select"></select>
     </section>
 
-    <!-- Timeline prediction -->
+    <!-- Live position + timeline -->
     <section class="panel" id="timeline-panel">
       <div class="panel-head">
         <h2>2. Coverage ahead</h2>
-        <span id="anchor-label" class="anchor-label"></span>
       </div>
-      <p id="timeline-empty" class="hint">
-        Tap a station above to see the predicted red / amber / green stretches
-        for the rest of your journey.
-      </p>
+
+      <div id="position-card" class="position-card"></div>
 
       <div id="timeline-wrap" class="hidden">
         <div id="now-summary" class="now-summary"></div>
@@ -56,16 +52,29 @@
       </div>
     </section>
 
+    <!-- Optional: correct position -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>3. Running late? Tap where you are</h2>
+      </div>
+      <p class="hint">
+        Only needed if the train is off-schedule and the position above looks
+        wrong. Tap the station as you arrive and everything re-adjusts. You never
+        <em>have</em> to &mdash; a missed tap doesn't matter.
+      </p>
+      <div id="station-buttons" class="station-grid"></div>
+      <p id="mark-status" class="status"></p>
+    </section>
+
     <!-- Coverage map overview -->
     <section class="panel">
       <div class="panel-head">
-        <h2>3. Coverage map</h2>
+        <h2>4. Coverage map</h2>
         <button id="btn-reset-map" class="link-btn">Reset map</button>
       </div>
       <p class="hint">
-        Every leg you've recorded, in both directions. Do one test run each way
-        to fill this in; the app keeps learning on every journey after that, so
-        just run the route as normal and it improves itself.
+        Every leg you've recorded, in both directions. It keeps learning on every
+        journey &mdash; just run the route as normal and it improves itself.
       </p>
       <p id="learn-status" class="learn-status"></p>
       <div id="map-list"></div>
@@ -75,7 +84,7 @@
   <footer class="app-footer">
     Coverage is inferred from the tethered link's latency and packet loss &mdash;
     an approximation of your phone's reception, not a direct radio reading.
-    Data stays on this PC.
+    Everything stays on this PC.
   </footer>
 
   <script src="app.js"></script>

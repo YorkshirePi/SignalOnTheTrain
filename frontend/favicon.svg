@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#0f1420"/>
+  <!-- train -->
+  <rect x="9" y="14" width="30" height="30" rx="7" fill="#5b8cff"/>
+  <rect x="13" y="19" width="22" height="9" rx="2" fill="#0f1420"/>
+  <rect x="21.5" y="30" width="5" height="7" rx="1.5" fill="#0f1420"/>
+  <circle cx="17" cy="49" r="3.2" fill="#e6e9f0"/>
+  <circle cx="31" cy="49" r="3.2" fill="#e6e9f0"/>
+  <rect x="11" y="45" width="7" height="3" rx="1.5" fill="#e6e9f0"/>
+  <rect x="30" y="45" width="7" height="3" rx="1.5" fill="#e6e9f0"/>
+  <!-- signal bars -->
+  <rect x="43" y="36" width="5" height="8" rx="1.5" fill="#37c26a"/>
+  <rect x="50" y="30" width="5" height="14" rx="1.5" fill="#37c26a"/>
+  <rect x="57" y="24" width="5" height="20" rx="1.5" fill="#37c26a"/>
+</svg>

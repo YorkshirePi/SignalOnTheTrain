@@ -17,7 +17,7 @@ import sys
 import threading
 from pathlib import Path
 
-from . import route
+from . import route, timetable
 from .coverage import DEFAULT_BINS, DEFAULT_LEG_SECONDS
 
 
@@ -58,7 +58,12 @@ DEFAULT_SETTINGS = {
 
 
 def _blank_map() -> dict:
-    return {"version": 1, "settings": json.loads(json.dumps(DEFAULT_SETTINGS)), "legs": {}}
+    return {
+        "version": 1,
+        "settings": json.loads(json.dumps(DEFAULT_SETTINGS)),
+        "legs": {},
+        "timetable": json.loads(json.dumps(timetable.DEFAULT_TIMETABLE)),
+    }
 
 
 def load_map() -> dict:
@@ -70,6 +75,9 @@ def load_map() -> dict:
     # Backfill any settings keys added since the file was written.
     merged = _blank_map()
     merged["legs"] = data.get("legs", {})
+    # Keep a user-edited timetable if present; otherwise seed the default.
+    if data.get("timetable", {}).get("services"):
+        merged["timetable"] = data["timetable"]
     saved = data.get("settings", {})
     for key, default in DEFAULT_SETTINGS.items():
         if isinstance(default, dict):
@@ -89,6 +97,17 @@ def save_map(data: dict) -> None:
 
 def get_settings() -> dict:
     return load_map()["settings"]
+
+
+def get_timetable() -> dict:
+    return load_map()["timetable"]
+
+
+def set_timetable(tt: dict) -> dict:
+    data = load_map()
+    data["timetable"] = tt
+    save_map(data)
+    return data["timetable"]
 
 
 def update_settings(patch: dict) -> dict:

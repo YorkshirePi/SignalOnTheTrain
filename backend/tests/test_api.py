@@ -72,6 +72,27 @@ def test_consecutive_marks_record_a_leg(client, monkeypatch):
     assert any(l["from"] == "Hull" and l["to"] == "Brough" for l in legs)
 
 
+def test_timetable_endpoint_lists_both_directions(client):
+    data = client.get("/api/timetable").json()
+    assert len(data["services"]) == 4
+    assert set(data["directions_with_timetable"]) == {"to_london", "to_beverley"}
+
+
+def test_timeline_endpoint_returns_a_phase_for_each_direction(client):
+    for direction in ("to_london", "to_beverley"):
+        body = client.get(f"/api/timeline?direction={direction}").json()
+        assert body["has_timetable"] is True
+        assert body["phase"] in ("before", "running", "after")
+        # Running/before include a position and coverage series.
+        if body["phase"] in ("before", "running"):
+            assert "position" in body
+            assert "bands" in body
+
+
+def test_timeline_rejects_bad_direction(client):
+    assert client.get("/api/timeline?direction=sideways").status_code == 422
+
+
 def test_settings_roundtrip(client):
     client.put("/api/settings", json={"thresholds": {"green_min": 88}})
     assert client.get("/api/settings").json()["thresholds"]["green_min"] == 88
